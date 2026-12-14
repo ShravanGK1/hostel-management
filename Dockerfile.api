@@ -1,0 +1,18 @@
+FROM node:24-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY client/package.json client/package.json
+COPY server/package.json server/package.json
+RUN npm ci --omit=dev --workspace=server --no-audit --no-fund
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY server ./server
+COPY client/src/catalog.js ./client/src/catalog.js
+USER node
+EXPOSE 5000
+HEALTHCHECK --interval=20s --timeout=3s CMD node -e "fetch('http://127.0.0.1:5000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node","server/src/server.js"]
+

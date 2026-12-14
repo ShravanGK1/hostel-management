@@ -1,0 +1,35 @@
+name: Nakshatra Stays checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Start a transactional database
+        run: |
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          until docker exec mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' ; do sleep 2; done
+          node scripts/init-replica.mjs
+      - run: npm test
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/admin?replicaSet=rs0&directConnection=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staynest-web
+          path: client/dist

@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:8
+    command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet --eval ''try { rs.status().ok } catch (e) { rs.initiate({_id: "rs0", members:[{_id:0,host:"mongo:27017"}]}).ok }; quit(db.hello().isWritablePrimary ? 0 : 1)''',
+        ]
+      interval: 4s
+      timeout: 5s
+      retries: 30
+  api:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    env_file: server/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/staynest?replicaSet=rs0
+      NODE_ENV: ${COMPOSE_API_ENV:-development}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
+    depends_on:
+      mongo:
+        condition: service_healthy
+  web:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        VITE_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '8080:80'
+volumes:
+  mongo_data:

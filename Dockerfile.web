@@ -1,0 +1,18 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY client/package.json client/package.json
+COPY server/package.json server/package.json
+RUN npm ci --workspace=client --no-audit --no-fund
+COPY client ./client
+ARG VITE_BRAND_NAME="Nakshatra Stays"
+ARG VITE_SITE_URL
+ARG VITE_API_URL=/api/v1
+ENV VITE_BRAND_NAME=$VITE_BRAND_NAME VITE_SITE_URL=$VITE_SITE_URL VITE_API_URL=$VITE_API_URL VITE_DEMO_PREVIEW=false
+RUN npm run build
+
+FROM nginx:alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/client/dist /usr/share/nginx/html
+EXPOSE 80
+
