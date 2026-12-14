@@ -64,7 +64,7 @@ On Windows, `npm run mail:configure -w server` prompts for the address and masks
 ## Checks
 
 - `npm run lint` checks JavaScript and JSX.
-- `npm run build` validates the backend JavaScript and builds/splits the production frontend. The backend has no compilation step; run `npm run build -w server` to lint its source.
+- `npm run build` checks backend JavaScript syntax and builds/splits the production frontend. Run `npm run build -w server` to check the backend independently.
 - `npm test` runs Vitest and Jest. Set `TEST_MONGODB_URI` to a local or CI replica set to run the database-backed integration tests. When omitted, Jest reports those tests as skipped.
 - On PowerShell, set `$env:TEST_MONGODB_URI = 'mongodb://127.0.0.1:27017/admin?replicaSet=rs0&directConnection=true'` before testing. The suite creates and removes only its own randomly named test database.
 - Integration coverage includes registration and refresh, role and property assignment checks, inventory and filtering, conflicting holds, expiry, payment signatures and duplicate webhooks, receipt ownership, service requests, visits, exports and MongoDB dashboard metrics.
