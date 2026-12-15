@@ -18,7 +18,7 @@ import { adminRouter, contents } from './admin.js'
 import { clean, ensure, errorHandler, send } from './http.js'
 import { Property } from './models.js'
 import { renderPage } from './public-html.js'
-
+import { connectDatabase } from './database.js'
 const prefix = '/api/v1'
 export const publicPaths = [
   '/',
@@ -61,7 +61,10 @@ if (!production) {
   originList.add('http://127.0.0.1:5173')
 }
 
-export function createApp({ serveClient = production } = {}) {
+export function createApp({
+  serveClient = production,
+  initializeDatabase = false,
+} = {}) {
   const app = express()
   app.disable('x-powered-by')
   if (Number(env.TRUST_PROXY) > 0)
@@ -128,6 +131,27 @@ export function createApp({ serveClient = production } = {}) {
   app.get(['/health', '/health/live'], (req, res) =>
     send(res, { status: 'ok' }),
   )
+
+  if (initializeDatabase) {
+  app.use(async (req, res, next) => {
+    try {
+      await connectDatabase()
+      next()
+    } catch (error) {
+      logger.error(
+        { name: error.name },
+        'Database initialization failed',
+      )
+
+      return res.status(503).json({
+        error: {
+          message: 'Database connection unavailable.',
+          requestId: req.id,
+        },
+      })
+    }
+  })
+}
   app.get(['/health/ready', prefix + '/health'], (req, res) => {
     const ready = mongoose.connection.readyState === 1
     send(
@@ -279,3 +303,10 @@ export function createApp({ serveClient = production } = {}) {
   app.use(errorHandler)
   return app
 }
+
+const app = createApp({
+  serveClient: false,
+  initializeDatabase: true,
+})
+
+export default app;
