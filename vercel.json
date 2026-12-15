@@ -1,6 +1,5 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "client/dist",
   "cleanUrls": false,
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }
